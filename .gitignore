@@ -6,12 +6,24 @@
 !.env.example
 !**/.env.example
 
-# Secrets & certificates
+# Secrets, credentials & certificates
 *.pem
 *.key
 *.p12
 *.pfx
 secrets/
+credentials*.json
+*service-account*.json
+
+# Database dumps
+dump/
+**/dump/
+*.dump
+*.archive
+*.archive.gz
+*.bson
+*.sql
+*.sql.gz
 
 # Dependencies & build output
 node_modules/
