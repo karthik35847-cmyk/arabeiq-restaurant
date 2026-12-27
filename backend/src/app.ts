@@ -4,6 +4,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 import { env } from './config/env.js';
+import { connectDatabase } from './config/db.js';
 import { apiLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRouter } from './routes/authRoutes.js';
@@ -49,6 +50,10 @@ export function createApp() {
 
   app.use('/api', apiLimiter);
 
+  app.use('/api', (_req, _res, next) => {
+    connectDatabase(env.MONGODB_URI).then(() => next(), next);
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({
       success: true,
@@ -72,3 +77,7 @@ export function createApp() {
 
   return app;
 }
+
+const app = createApp();
+
+export default app;

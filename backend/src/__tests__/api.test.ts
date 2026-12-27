@@ -3,7 +3,8 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { createApp } from '../app.js';
+import vercelApp, { createApp } from '../app.js';
+import { env } from '../config/env.js';
 import { seedDatabase } from '../seed.js';
 import { MenuItem } from '../models/MenuItem.js';
 import { User } from '../models/User.js';
@@ -59,11 +60,34 @@ afterAll(async () => {
 });
 
 describe('ARABEiQ API Integration, Security & Business Rules', () => {
+  it('allows only configured origins for credentialed CORS requests', async () => {
+    const allowedOrigin = env.corsOrigins[0];
+    const preflight = await request(app)
+      .options('/api/health')
+      .set('Origin', allowedOrigin)
+      .set('Access-Control-Request-Method', 'GET');
+
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers['access-control-allow-origin']).toBe(allowedOrigin);
+    expect(preflight.headers['access-control-allow-credentials']).toBe('true');
+
+    const blocked = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://not-authorized.invalid');
+
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.error.code).toBe('CORS_FORBIDDEN');
+  });
+
   it('returns healthy status and demo payment mode', async () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data.paymentMode).toBe('demo');
+
+    const vercelRes = await request(vercelApp).get('/api/health');
+    expect(vercelRes.status).toBe(200);
+    expect(vercelRes.body.success).toBe(true);
   });
 
   it('serves all 8 required food categories and marks sample items unverified', async () => {

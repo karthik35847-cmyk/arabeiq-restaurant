@@ -6,9 +6,23 @@
 
 | Layer | Provider (Free Tier Ready) | Config File | Notes |
 | --- | --- | --- | --- |
-| Frontend (React/Vite/3D) | Vercel | `frontend/vercel.json` | Root directory: `frontend`, `VITE_API_BASE_URL` set to Render API origin |
+| Frontend (React/Vite/3D) | Vercel | `frontend/vercel.json` | Root directory: `frontend`, `VITE_API_BASE_URL` set to the backend origin |
 | Backend (Express/TS) | Render Web Service | `render.yaml` | Root directory: `backend`, `healthCheckPath: /api/health`, `autoDeploy: false` |
+| Backend (Express/TS, alternative) | Vercel | Vercel project settings | Root directory: `backend`; Express app is exported from `src/app.ts` |
 | Database (MongoDB 7+) | MongoDB Atlas (M0 Free) | `docs/MONGODB_ATLAS.md` | AWS `ap-south-1` (Mumbai) nearest to Tirupati |
+
+## Deploying the Backend on Vercel
+
+Create a separate Vercel project for the backend using this repository:
+
+1. Set **Root Directory** to `backend`.
+2. Use the **Express** framework preset (Vercel detects the default Express export in `src/app.ts`).
+3. Leave the build command and output directory at their detected defaults. Vercel runs the Express app as a Node.js Function; do not configure a static output directory or route rewrites.
+4. Use Node.js 22.x and set the backend environment variables below for Production and Preview. `MONGODB_URI`, `JWT_SECRET`, and `CORS_ORIGINS` are required in production.
+5. Set `CORS_ORIGINS` to the exact HTTPS origin of the deployed frontend, with no trailing slash or wildcard. Include each authorized preview origin explicitly if previews need API access.
+6. Set the frontend's `VITE_API_BASE_URL` to this backend deployment origin, with no trailing slash, then redeploy the frontend.
+
+The backend verifies required production secrets at startup and establishes/reuses a MongoDB connection before handling `/api` requests. No `vercel.json` is needed for Vercel's native Express deployment.
 
 ## Required Environment Variables
 
@@ -26,8 +40,21 @@
 - `PAYMENT_MODE=demo` *(keep `demo` until merchant credentials are approved)*
 - `ALLOW_DEMO_SEED=false`
 
+### Vercel Backend (`backend`)
+- `NODE_ENV=production`
+- `MONGODB_URI` — MongoDB Atlas connection string *(secret; required)*
+- `JWT_SECRET` — Cryptographically random secret, at least 32 characters *(secret; required)*
+- `JWT_EXPIRES_IN=7d`
+- `COOKIE_NAME=arabeiq_session`
+- `COOKIE_SECURE=true`
+- `COOKIE_SAME_SITE=none` *(required for cross-origin cookie authentication)*
+- `BCRYPT_ROUNDS=12`
+- `CORS_ORIGINS=https://<your-deployed-frontend-domain>` *(exact HTTPS origin(s), comma-separated; no wildcard)*
+- `PAYMENT_MODE=demo`
+- `ALLOW_DEMO_SEED=false`
+
 ### Vercel Frontend (`frontend`)
-- `VITE_API_BASE_URL=https://<your-render-service-url>` *(no trailing slash)*
+- `VITE_API_BASE_URL=https://<your-backend-deployment-url>` *(Render or Vercel origin; no trailing slash)*
 
 > **Note on third-party cookie restrictions (Safari/iOS):** If mobile Safari blocks cross-site `SameSite=None` cookies between `*.vercel.app` and `*.onrender.com`, attach custom subdomains under the same apex domain (e.g., `staging.example.com` + `api-staging.example.com`) or configure a same-origin Vercel rewrite rule for `/api/*`.
 
