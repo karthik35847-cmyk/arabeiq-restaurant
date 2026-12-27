@@ -21,7 +21,14 @@ Copy the SRV URI from **Connect → Drivers → Node.js** and set `MONGODB_URI` 
 mongodb+srv://<DB_USER>:<URL_ENCODED_PASSWORD>@<CLUSTER_HOST>/arabeiq_restaurant?retryWrites=true&w=majority&appName=arabeiq
 ```
 
-## 5. Initial Staging Seed (Catalog Only — No Demo Accounts)
+## 5. Local Backend Connection
+For local development, put the Atlas URI in `backend/.env`:
+```env
+MONGODB_URI=mongodb+srv://<DB_USER>:<URL_ENCODED_PASSWORD>@<CLUSTER_HOST>/arabeiq_restaurant?retryWrites=true&w=majority&appName=arabeiq
+```
+Replace the placeholders with the URI copied from Atlas. Keep the real URI private; `.env` files are excluded from Git. From the `backend` directory, run `npm run dev`. The server logs `Connected to MongoDB` before it starts listening; if the connection fails, startup reports the failure and exits. Check `http://localhost:5001/api/health` after startup to confirm the API is serving requests.
+
+## 6. Initial Staging Seed (Catalog Only — No Demo Accounts)
 Run once from a trusted local shell pointing to the staging database:
 ```bash
 cd backend
